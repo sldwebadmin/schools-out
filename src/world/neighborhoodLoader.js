@@ -1,23 +1,33 @@
 // Runtime loader for the Tiled neighborhood map (public/neighborhood.json).
 // Uses top-level await so all exported values are ready before any caller runs.
 // Edit the map in Tiled (open public/neighborhood.json), save, then refresh.
+//
+// GROUND + DECORATION layers both render LITERALLY (what-you-paint-is-what-you-
+// see). The ground layer is NO LONGER interpreted as a road/grass/sidewalk
+// "zone map" — every tile you paint draws as its own image, from either a sheet
+// tileset (me-*.tsx) or the collection-of-images tileset (neighborhood.tsx).
+// Zones are still derived from the ground layer, but ONLY for the minimap.
 
-import { ZONE }                               from './tiledata.js';
-import { CHUNK_W }                            from '../engine/constants.js';
-import { bakeCanvas }                         from '../engine/utils.js';
-import { drawTiledGround, drawAutotileEdges } from './tilerender.js';
+import { ZONE }       from './tiledata.js';
+import { CHUNK_W }    from '../engine/constants.js';
+import { bakeCanvas } from '../engine/utils.js';
 
 const NBHD_W = 5632, NBHD_H = 3072;
 const TILE   = 32;
 const GRID_W = NBHD_W / TILE;  // 176
 const GRID_H = NBHD_H / TILE;  //  96
 
-// ── GID → ZONE lookup (matches neighborhood.tsx tile layout) ─────────────
-// Tile IDs (0-indexed) in neighborhood.tsx:
-//   0-3  : LAWN flat/variants   → ZONE.LAWN
-//   4-6  : ROAD                 → ZONE.ROAD
-//   7-10 : SIDEWALK             → ZONE.SIDEWALK
-//   11-22: LAWN edge/corner/ic  → ZONE.LAWN
+// Tiled stores horizontal/vertical/diagonal flip flags in the top 3 bits of a
+// GID. Strip them to get the real tile id (we don't render flipped tiles yet).
+const GID_MASK = 0x1FFFFFFF;
+
+// Painted under every chunk so erased/empty tiles read as grass instead of
+// transparent while the map is being (re)drawn in Tiled.
+const BASE_GROUND = '#4a7a4f';
+
+// ── GID → ZONE lookup (MINIMAP ONLY) ───────────────────────────────────────
+// Maps the original neighborhood.tsx tile ids to a coarse zone for the minimap.
+// Tiles from ME sheets fall through to LAWN (minimap shows them as grass).
 function gidToZone(gid, firstgid) {
   const id = gid - firstgid;
   if (id < 0)   return ZONE.LAWN;
@@ -27,7 +37,6 @@ function gidToZone(gid, firstgid) {
   return ZONE.LAWN;
 }
 
-// ── Zone grid ─────────────────────────────────────────────────────────────
 let _zones    = null;
 let _firstgid = 1;
 
@@ -39,53 +48,66 @@ export function zoneAt(lx, ly) {
   return _zones[ty * GRID_W + tx];
 }
 
-// ── ME tileset metadata & image cache ────────────────────────────────────
-// Populated at load time for whichever sheets are referenced in decor layers.
-const _tilesets    = [];   // [{firstgid, columns, tilewidth, tileheight, imageSrc}]
-const _imgCache    = new Map();  // imageSrc → HTMLImageElement|null
-let   _decorLayers = [];   // [{name, data: Uint32Array}]
+// ── Tileset registry (handles BOTH kinds) ──────────────────────────────────
+//   sheet      : one image, tiles addressed by (column,row)        (me-*.tsx)
+//   collection : one image per tile, addressed by tile id          (neighborhood.tsx)
+const _tilesets = [];           // [{firstgid, kind, ...}] sorted by firstgid
+const _imgCache = new Map();    // imageSrc → HTMLImageElement | null
+let   _tileLayers = [];         // [{name, data:Uint32Array}] — every tile layer, draw order
 
-function parseTsx(text) {
+// A sheet .tsx has a tileset-level <image> and columns>0.
+function parseSheetTsx(text) {
   const ts = a => { const m = text.match(new RegExp('<tileset[^>]+' + a + '="([^"]*)"')); return m ? m[1] : ''; };
   const im = a => { const m = text.match(new RegExp('<image[^>]+'   + a + '="([^"]*)"')); return m ? m[1] : ''; };
   return {
-    columns:    parseInt(ts('columns'))    || 1,
-    tilewidth:  parseInt(ts('tilewidth'))  || 32,
-    tileheight: parseInt(ts('tileheight')) || 32,
+    columns:    parseInt(ts('columns'))    || 0,
+    tilewidth:  parseInt(ts('tilewidth'))  || TILE,
+    tileheight: parseInt(ts('tileheight')) || TILE,
     imageSrc:   im('source'),
   };
 }
 
-async function loadTsx(source) {
+// A collection .tsx has a separate <image> inside each <tile>. Returns the
+// per-tile-id → image-source map (empty if this isn't a collection tileset).
+function parseCollectionTsx(text) {
+  const tiles = new Map();
+  const re = /<tile\b[^>]*\bid="(\d+)"[^>]*>\s*<image\b[^>]*\bsource="([^"]+)"/g;
+  let m;
+  while ((m = re.exec(text)) !== null) tiles.set(parseInt(m[1]), m[2]);
+  const tw = text.match(/<tileset[^>]+tilewidth="(\d+)"/);
+  const th = text.match(/<tileset[^>]+tileheight="(\d+)"/);
+  return { tiles, tilewidth: tw ? +tw[1] : TILE, tileheight: th ? +th[1] : TILE };
+}
+
+async function fetchTsx(source) {
+  if (typeof window !== 'undefined' && window.location) {
+    const r = await fetch('/' + source);
+    return r.ok ? await r.text() : null;
+  }
   try {
-    if (typeof window !== 'undefined' && window.location) {
-      const r = await fetch('/' + source);
-      if (!r.ok) return null;
-      return parseTsx(await r.text());
-    }
     const fs   = await import(/* @vite-ignore */ 'fs');
     const path = await import(/* @vite-ignore */ 'path');
     const url  = await import(/* @vite-ignore */ 'url');
     const dir  = path.dirname(url.fileURLToPath(import.meta.url));
-    return parseTsx(fs.readFileSync(path.join(dir, '../../public', source), 'utf8'));
+    return fs.readFileSync(path.join(dir, '../../public', source), 'utf8');
   } catch { return null; }
 }
 
-function preloadImage(ts) {
+function preloadImage(src) {
   if (typeof window === 'undefined' || !window.location || typeof Image === 'undefined') {
-    _imgCache.set(ts.imageSrc, null);
+    _imgCache.set(src, null);
     return Promise.resolve(null);
   }
-  if (_imgCache.has(ts.imageSrc)) return Promise.resolve(_imgCache.get(ts.imageSrc));
+  if (_imgCache.has(src)) return Promise.resolve(_imgCache.get(src));
   return new Promise(resolve => {
     const img = new Image();
-    img.onload  = () => { _imgCache.set(ts.imageSrc, img);  resolve(img);  };
-    img.onerror = () => { _imgCache.set(ts.imageSrc, null); resolve(null); };
-    img.src = '/' + ts.imageSrc;
+    img.onload  = () => { _imgCache.set(src, img);  resolve(img);  };
+    img.onerror = () => { _imgCache.set(src, null); resolve(null); };
+    img.src = '/' + src;
   });
 }
 
-// Scan from the right: largest firstgid ≤ gid wins.
+// Largest firstgid ≤ gid wins.
 function findTileset(gid) {
   for (let i = _tilesets.length - 1; i >= 0; i--) {
     if (gid >= _tilesets[i].firstgid) return _tilesets[i];
@@ -93,7 +115,30 @@ function findTileset(gid) {
   return null;
 }
 
-// ── Object parser ─────────────────────────────────────────────────────────
+function drawTile(g, gid, dx, dy) {
+  const ts = findTileset(gid);
+  if (!ts) return;
+  const localId = gid - ts.firstgid;
+
+  if (ts.kind === 'collection') {
+    const src = ts.tiles.get(localId);
+    if (!src) return;
+    const img = _imgCache.get(src);
+    if (!img) return;
+    g.drawImage(img, 0, 0, ts.tilewidth, ts.tileheight, dx, dy, TILE, TILE);
+    return;
+  }
+
+  // sheet
+  if (!ts.columns) return;
+  const img = _imgCache.get(ts.imageSrc);
+  if (!img) return;
+  const sx = (localId % ts.columns) * ts.tilewidth;
+  const sy = ((localId / ts.columns) | 0) * ts.tileheight;
+  g.drawImage(img, sx, sy, ts.tilewidth, ts.tileheight, dx, dy, TILE, TILE);
+}
+
+// ── Object parser ───────────────────────────────────────────────────────────
 function parseObjects(layer) {
   const walls = [], lamps = [], doors = [], transitions = [], pickupSpots = [];
 
@@ -102,7 +147,6 @@ function parseObjects(layer) {
     for (const entry of (obj.properties || [])) p[entry.name] = entry.value;
 
     // Tiled <1.9 stores the object class in obj.type; 1.9+ uses obj.class.
-    // Accept both so any Tiled version's saved JSON parses correctly.
     const cls = obj.class || obj.type || '';
     switch (cls) {
       case 'wall':
@@ -152,7 +196,6 @@ function parseObjects(layer) {
 // ── Load neighborhood.json ────────────────────────────────────────────────
 async function _load() {
   let raw;
-  // window.location is present in real browsers; the test stub sets window={} without it
   if (typeof window !== 'undefined' && typeof window.location !== 'undefined') {
     raw = await fetch('/neighborhood.json').then(r => r.json());
   } else {
@@ -168,28 +211,29 @@ async function _load() {
   const tilesetRefs = raw.tilesets || [];
   _firstgid = tilesetRefs[0]?.firstgid ?? 1;
 
-  // Build zone grid from the ground tile layer
+  // Zone grid from the ground layer — minimap only.
   const groundLayer = raw.layers.find(l => l.name === 'ground');
   if (groundLayer?.data && Array.isArray(groundLayer.data)) {
     _zones = new Uint8Array(GRID_W * GRID_H);
     for (let i = 0; i < groundLayer.data.length; i++) {
-      _zones[i] = gidToZone(groundLayer.data[i], _firstgid);
+      _zones[i] = gidToZone(groundLayer.data[i] & GID_MASK, _firstgid);
     }
   }
 
-  // Collect all non-ground tile layers as decoration layers
-  _decorLayers = [];
+  // EVERY tile layer renders literally, in JSON order (ground first, then decor).
+  _tileLayers = [];
   for (const layer of raw.layers) {
-    if (layer.type === 'tilelayer' && layer.name !== 'ground' && Array.isArray(layer.data)) {
-      _decorLayers.push({ name: layer.name, data: new Uint32Array(layer.data) });
+    if (layer.type === 'tilelayer' && Array.isArray(layer.data)) {
+      _tileLayers.push({ name: layer.name, data: new Uint32Array(layer.data) });
     }
   }
 
-  // Identify which external tilesets are actually used in decoration layers
+  // Which external tilesets are actually referenced by any tile layer.
   const usedSources = new Set();
-  for (const dl of _decorLayers) {
-    for (const gid of dl.data) {
-      if (gid === 0) continue;
+  for (const layer of _tileLayers) {
+    for (const rawGid of layer.data) {
+      const gid = rawGid & GID_MASK;
+      if (!gid) continue;
       for (let i = tilesetRefs.length - 1; i >= 0; i--) {
         if (gid >= tilesetRefs[i].firstgid && tilesetRefs[i].source) {
           usedSources.add(tilesetRefs[i].source);
@@ -198,18 +242,41 @@ async function _load() {
       }
     }
   }
+  // neighborhood.tsx (the terrain collection) is always loaded — the ground
+  // layer relies on it and it's cheap.
+  usedSources.add('neighborhood.tsx');
 
-  // Load TSX and pre-fetch sheet images only for tilesets that are actually in use
+  // Load each referenced tileset, detecting sheet vs collection automatically.
   for (const ref of tilesetRefs) {
-    if (!ref.source || ref.source === 'neighborhood.tsx' || !usedSources.has(ref.source)) continue;
-    const meta = await loadTsx(ref.source);
-    if (meta) _tilesets.push({ firstgid: ref.firstgid, ...meta });
+    if (!ref.source || !usedSources.has(ref.source)) continue;
+    const text = await fetchTsx(ref.source);
+    if (!text) continue;
+    const coll = parseCollectionTsx(text);
+    if (coll.tiles.size > 0) {
+      _tilesets.push({
+        firstgid: ref.firstgid, kind: 'collection',
+        tiles: coll.tiles, tilewidth: coll.tilewidth, tileheight: coll.tileheight,
+      });
+    } else {
+      const sheet = parseSheetTsx(text);
+      if (sheet.imageSrc) {
+        _tilesets.push({ firstgid: ref.firstgid, kind: 'sheet', ...sheet });
+      }
+    }
   }
   _tilesets.sort((a, b) => a.firstgid - b.firstgid);
 
-  await Promise.all(_tilesets.map(ts => preloadImage(ts)));
+  // Pre-fetch every image (sheet image, or each collection tile image).
+  const pending = [];
+  for (const ts of _tilesets) {
+    if (ts.kind === 'collection') {
+      for (const src of ts.tiles.values()) pending.push(preloadImage(src));
+    } else {
+      pending.push(preloadImage(ts.imageSrc));
+    }
+  }
+  await Promise.all(pending);
 
-  // Parse objects layer
   const objectLayer = raw.layers.find(l => l.name === 'objects');
   return objectLayer
     ? parseObjects(objectLayer)
@@ -224,38 +291,26 @@ export const doors       = _data.doors;
 export const transitions = _data.transitions;
 export const pickupSpots = _data.pickupSpots;
 
-// ── Decoration tile renderer ───────────────────────────────────────────────
-function drawDecorLayers(g, lx0, ly0) {
-  if (_decorLayers.length === 0 || _tilesets.length === 0) return;
+// ── Ground bake — every tile layer drawn literally over a grass base ────────
+export function bakeInto(g, lx0, ly0) {
+  g.fillStyle = BASE_GROUND;
+  g.fillRect(lx0, ly0, CHUNK_W, CHUNK_W);
+
+  if (_tileLayers.length === 0) return;
   const x0t = (lx0 / TILE) | 0;
   const y0t = (ly0 / TILE) | 0;
   const x1t = Math.min(((lx0 + CHUNK_W) / TILE) | 0, GRID_W);
   const y1t = Math.min(((ly0 + CHUNK_W) / TILE) | 0, GRID_H);
-  for (const layer of _decorLayers) {
+
+  for (const layer of _tileLayers) {
     for (let ty = y0t; ty < y1t; ty++) {
       for (let tx = x0t; tx < x1t; tx++) {
-        const gid = layer.data[ty * GRID_W + tx];
-        if (gid === 0) continue;
-        const ts = findTileset(gid);
-        if (!ts) continue;
-        const img = _imgCache.get(ts.imageSrc);
-        if (!img) continue;
-        const localId = gid - ts.firstgid;
-        const srcX = (localId % ts.columns) * ts.tilewidth;
-        const srcY = ((localId / ts.columns) | 0) * ts.tileheight;
-        g.drawImage(img, srcX, srcY, ts.tilewidth, ts.tileheight,
-                    tx * TILE, ty * TILE, TILE, TILE);
+        const rawGid = layer.data[ty * GRID_W + tx];
+        if (!rawGid) continue;
+        drawTile(g, rawGid & GID_MASK, tx * TILE, ty * TILE);
       }
     }
   }
-}
-
-// ── Ground bake ───────────────────────────────────────────────────────────
-// Zone tiles first, then Tiled decor layers, then lawn edge transitions on top.
-export function bakeInto(g, lx0, ly0) {
-  drawTiledGround(g, lx0, ly0, zoneAt);
-  drawDecorLayers(g, lx0, ly0);
-  drawAutotileEdges(g, lx0, ly0, zoneAt);
 }
 
 // ── Minimap ───────────────────────────────────────────────────────────────
