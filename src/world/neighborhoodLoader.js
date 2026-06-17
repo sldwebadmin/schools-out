@@ -231,21 +231,23 @@ async function _load() {
   const tilesetRefs = raw.tilesets || [];
   _firstgid = tilesetRefs[0]?.firstgid ?? 1;
 
-  // Zone grid from the ground layer — minimap only.
-  const groundLayer = raw.layers.find(l => l.name === 'ground');
-  if (groundLayer?.data && Array.isArray(groundLayer.data)) {
-    _zones = new Uint8Array(GRID_W * GRID_H);
-    for (let i = 0; i < groundLayer.data.length; i++) {
-      _zones[i] = gidToZone(groundLayer.data[i] & GID_MASK, _firstgid);
-    }
-  }
-
   // EVERY tile layer renders literally, in JSON order (ground first, then decor).
   _tileLayers = [];
   for (const layer of raw.layers) {
     if (layer.type === 'tilelayer' && Array.isArray(layer.data)) {
       _tileLayers.push({ name: layer.name, data: new Uint32Array(layer.data) });
     }
+  }
+
+  // Zone grid for the minimap — derived from the TOP-MOST painted tile at each
+  // cell, so terrain painted on an upper layer hides what's beneath it (matching
+  // what the player actually sees). Reading only the ground layer made the
+  // minimap show old roads that newer grass had already covered up.
+  _zones = new Uint8Array(GRID_W * GRID_H);
+  for (let i = 0; i < _zones.length; i++) {
+    let top = 0;
+    for (const layer of _tileLayers) { const g = layer.data[i] & GID_MASK; if (g) top = g; }
+    _zones[i] = gidToZone(top, _firstgid);
   }
 
   // Which external tilesets are actually referenced by any tile layer.
