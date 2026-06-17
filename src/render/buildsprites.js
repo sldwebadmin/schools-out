@@ -10,21 +10,10 @@ import { bakeCanvas } from '../engine/utils.js';
 import { getSprite }  from './spriteLoader.js';
 
 const BUILDING_TYPES = new Set([
-  'house', 'school', 'market', 'shack', 'treehouse',
+  'school', 'market', 'shack', 'treehouse',
   'fence', 'hoop', 'goal',
 ]);
 const _cache = new WeakMap();
-
-// House variant assignment — two estate-style + five bungalows.
-// Keyed by wall hue; player's house always gets Country_House.
-const HOUSE_VARIANT = {
-  '#6b4a76': 'house_country_nb',  // purple lot  → estate (no banisters)
-  '#5c6f9e': 'house_2',           // blue lot     → bungalow 2
-  '#4f6b5e': 'house_3',           // green lot    → bungalow 3
-  '#8a6f3e': 'house_4',           // tan lot      → bungalow 4
-  '#56406f': 'house_6',           // plum lot     → bungalow 6
-  '#7a5560': 'house_7',           // rose lot     → bungalow 7
-};
 
 // ── Public API ───────────────────────────────────────────────────────────
 
@@ -48,7 +37,6 @@ export function getBuildingSprite(w) {
 
 function _bakeSprite(w) {
   switch (w.type) {
-    case 'house':     return _bakeHouse(w);
     case 'school':    return _bakeSchool(w);
     case 'market':    return _bakeMarket(w);
     case 'treehouse': return _bakeTreehouse(w);
@@ -57,47 +45,6 @@ function _bakeSprite(w) {
     case 'goal':      return _bakeSoccerGoal(w);
   }
   return null; // shack → procedural
-}
-
-// ── HOUSE ─────────────────────────────────────────────────────────────────
-// Two architectural styles:
-//   • Estate (Country_House, 576×512) — player's house + one neighbour.
-//     Drawn at native size; visually larger than the collision footprint.
-//   • Bungalow (Toy_House, 128×160 → 2× = 256×320) — remaining five lots.
-// Both bottom-centre-aligned to the wall footprint.
-function _bakeHouse(w) {
-  const key = w.player ? 'house_country' : (HOUSE_VARIANT[w.hue] || 'house_2');
-  const img  = getSprite(key);
-  if (!img) return null;
-
-  const isEstate = key.startsWith('house_country');
-
-  if (isEstate) {
-    const SW = 576, SH = 512;
-    const ox = Math.round(w.w / 2) - 288;
-    const oy = w.h - 512;
-    const [c, ctx] = bakeCanvas(SW, SH);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, 0, 0, SW, SH);
-    if (w.player) {
-      // Teal welcome mat so the player's house is instantly recognisable.
-      ctx.fillStyle = '#2ec4b6';
-      ctx.fillRect(212, 500, 152, 12);
-      ctx.fillStyle = '#0a2a28';
-      ctx.font = '700 9px monospace';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('WELCOME HOME', 220, 506);
-    }
-    return { canvas: c, ox, oy };
-  } else {
-    const SW = 256, SH = 320;
-    const ox = Math.round(w.w / 2) - 128;
-    const oy = w.h - 320;
-    const [c, ctx] = bakeCanvas(SW, SH);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, 0, 0, SW, SH);
-    return { canvas: c, ox, oy };
-  }
 }
 
 // ── SCHOOL ────────────────────────────────────────────────────────────────

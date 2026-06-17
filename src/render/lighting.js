@@ -90,7 +90,10 @@ export function drawMinimap(player, dog){
   ctx.drawImage(mini, mx0, my0);
   ctx.strokeStyle = "rgba(255,196,77,.7)"; ctx.lineWidth = 2;
   ctx.strokeRect(mx0-4, my0-4, mini.width+8, mini.height+8);
-  ctx.fillStyle = "#ffe9c2"; ctx.fillRect(mx0 + GOAL.x*MSC - 2, my0 + GOAL.y*MSC - 2, 5, 5);
+  const _gx = mx0 + GOAL.x*MSC - 2;
+  if(_gx >= mx0 && _gx < mx0 + mini.width) {
+    ctx.fillStyle = "#ffe9c2"; ctx.fillRect(_gx, my0 + GOAL.y*MSC - 2, 5, 5);
+  }
   ctx.fillStyle = "#ffc44d"; ctx.fillRect(mx0 + player.x*MSC - 2, my0 + player.y*MSC - 2, 5, 5);
   if(dog.mode !== "sleep"){ ctx.fillStyle = "#ff6b57"; ctx.fillRect(mx0 + dog.x*MSC - 2, my0 + dog.y*MSC - 2, 5, 5); }
 }

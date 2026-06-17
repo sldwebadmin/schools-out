@@ -13,32 +13,7 @@ export function drawWall(w, frame){
       return;
     }
   }
-  if(T === "house"){
-    const FW = 48;
-    rectW(w.hue, w.x, w.y + w.h - FW, w.w, FW);
-    ctx.fillStyle = "rgba(0,0,0,.14)";
-    for(let sy = w.y+w.h-FW+9; sy < w.y+w.h; sy += 9) ctx.fillRect(snap(w.x-cam.x), snap(sy-cam.y), snap(w.w), 2);
-    rectW("#2a2147", w.x-8, w.y-16, w.w+16, w.h - FW + 16);
-    ctx.fillStyle = "rgba(255,255,255,.06)";
-    for(let sy = w.y-8; sy < w.y+w.h-FW-8; sy += 11) ctx.fillRect(snap(w.x-8-cam.x), snap(sy-cam.y), snap(w.w+16), 2);
-    rectW("#3a2f5c", w.x-8, w.y-16, w.w+16, 9);
-    rectW("#241d40", w.x-8, w.y + w.h - FW - 8, w.w+16, 8);
-    const doorC = w.player ? "#ffc44d" : "#3a2719";
-    rectW(doorC, w.x + w.w*.18, w.y+w.h-34, 20, 34);
-    rectW("#1b1430", w.x + w.w*.18 + 14, w.y+w.h-19, PX, PX);
-    rectW("#6a5c91", w.x + w.w*.18 - 5, w.y+w.h-2, 30, 6);
-    const wx = w.x + w.w*.58, wy = w.y + w.h - 36;
-    const lx = wx - cam.x, ly = wy - cam.y;
-    const g = ctx.createRadialGradient(lx+10,ly+10,2,lx+10,ly+10,42);
-    g.addColorStop(0,"rgba(255,200,110,.45)"); g.addColorStop(1,"rgba(255,200,110,0)");
-    ctx.fillStyle = g; ctx.fillRect(lx-30,ly-30,84,84);
-    rectW("#ffd27a", wx, wy, 22, 22); rectW(w.trim, wx-2, wy-2, 26, 3); rectW("#a86f3e", wx+9, wy, 4, 22);
-    rectW("#ffd27a", w.x + w.w*.78, wy, 16, 22);
-    rectW("#241d40", w.x + w.w*.72, w.y-28, 14, 16);
-    if(w.player){ rectW("#2ec4b6", w.x + w.w*.18 - 5, w.y+w.h+4, 30, 5); }
-    outline(w.x-8, w.y-16, w.w+16, w.h+16);
-  }
-  else if(T === "school"){
+  if(T === "school"){
     const FW = 60;
     rectW("#a85546", w.x, w.y + w.h - FW, w.w, FW);
     ctx.fillStyle = "rgba(0,0,0,.12)";

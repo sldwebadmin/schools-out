@@ -163,7 +163,8 @@ function loadSection(key) {
   setBounds(map.w, map.h);
   setSection(key, map.bakeInto, map.w, map.h);
   initChunks();
-  setSectionMini(map.minimapBake(), 150 / map.w);
+  const _miniCanvas = map.minimapBake();
+  setSectionMini(_miniCanvas, _miniCanvas.width / map.w);
   if(USE_SHEETS) buildBuildingSprites(walls);
   npcs = map.npcs.map(n => Object.assign({}, n, {
     x:n.wps[0][0], y:n.wps[0][1], i:n.wps.length>1?1:0, anim:0, face:1, dir:2

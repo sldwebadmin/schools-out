@@ -263,6 +263,39 @@ try {
   errors.push('Zone data load error: ' + e.message + '\n' + (e.stack || ''));
 }
 
+/* ── Wall loading and collision integrity ────────────────────────────────── */
+try {
+  const { blocked } = await import('../src/engine/collision.js');
+  const { walls }   = await import('../src/world/map.js');
+
+  if (walls.length < 1)
+    errors.push(`Wall array empty after init — parseObjects class/type mismatch still present`);
+
+  const houseWall = walls.find(w => w.type === 'house');
+  if (!houseWall)
+    errors.push('No house-type wall found — collision footprints missing from Tiled map import');
+
+  // Phase 7 chores left the game inside the house; startRun() is a no-op when
+  // state==='run', so the spatial grid still holds interior walls.  Rebuild it
+  // explicitly with the overworld wall list before testing collision.
+  const { buildGrid } = await import('../src/engine/spatialgrid.js');
+  buildGrid(walls);
+
+  // Villa 1 house footprint: x=448, y=1056, w=288, h=128.  Centre = (592, 1120).
+  const hit = blocked(592, 1120, 16, false);
+  if (!hit)
+    errors.push(`blocked() returned null at known house centre (592,1120) — wall not in spatial grid`);
+  else
+    console.log(`Wall collision: OK — ${walls.length} walls loaded, house footprint blocks`);
+} catch(e) {
+  errors.push('Wall collision check: ' + e.message);
+}
+
+/* ── ME tileset TSX files (spot-check three) ─────────────────────────────── */
+for (const tsx of ['public/me-01-terrains.tsx', 'public/me-17-garden.tsx', 'public/me-24-add-houses.tsx']) {
+  if (!existsSync(tsx)) errors.push('Missing ME tileset: ' + tsx);
+}
+
 /* ── Module file structure ───────────────────────────────────────── */
 const required = [
   'index.html', 'styles.css', 'src/main.js',

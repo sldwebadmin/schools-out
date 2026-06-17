@@ -97,7 +97,41 @@ The grass-to-road edge transitions (the subtle shadowed border where grass meets
 
 ---
 
-## 7 — See changes live (dev) vs. deployed
+## 7 — Painting Modern Exteriors decoration tiles
+
+The map now ships with 24 ME theme sheets wired in as Tiled tilesets (`me-01-terrains.tsx` through `me-24-add-houses.tsx`). You can use any tile from any sheet as a static decoration — fences, bushes, path stones, benches, vehicles, garden props, etc.
+
+### How to paint a decoration tile
+
+1. Open `public/neighborhood.json` in Tiled.
+2. In the **Layers** panel, click **`decorations`** (the layer between `ground` and `objects`).
+3. In the **Tilesets** panel at the bottom-right, click the tab for the sheet you want to use (e.g. `me-17-garden` for garden props).
+4. Click a tile in the Tilesets panel to select it, then press **T** (Stamp Brush) and click on the map to paint.
+5. **Ctrl+S** → **F5** in the browser. The tile appears in-game immediately.
+
+> **Multi-tile props (e.g. trees, buildings):** Select a region of tiles in the Tilesets panel (click-drag), then stamp-brush all of them at once. They land on the map as a multi-tile stamp.
+
+### Which layer to use
+
+| Content | Layer |
+|---------|-------|
+| Zone type (grass / road / sidewalk) | `ground` |
+| Static ME decorations (fences, props, garden tiles) | `decorations` |
+| Buildings, doors, lamp posts, transitions | `objects` |
+
+Decoration tiles are baked into the ground chunks at startup, so they sit **below** NPCs and the player character. They're ideal for ground-level props. For objects that should overlap the player (e.g. a tall tree canopy), you'd need to add them as wall/canopy entries in the objects layer — but that's an advanced workflow not needed for basic decorating.
+
+### Switching between the 24 ME tilesets
+
+Click each tab in the Tilesets panel. If the panel shows only `neighborhood-zones`, press the **+** button and load the TSX from `public/me-XX-name.tsx`.
+
+### The four test tiles
+
+There are 4 pre-placed tiles at world position (160, 1664) — a 4×1 strip of asphalt in the open lawn west of Maple Ave between Oak Ave and Court Dr. You can delete them once you've confirmed the pipeline works by clicking them in the `decorations` layer and pressing **Delete**.
+
+---
+
+## 8 — See changes live (dev) vs. deployed
 
 | Workflow | How |
 |----------|-----|
@@ -106,7 +140,7 @@ The grass-to-road edge transitions (the subtle shadowed border where grass meets
 
 ---
 
-## 8 — House sprite colours (hue reference)
+## 9 — House sprite colours (hue reference)
 
 The `hue` property on a house wall tells the engine which sprite to draw:
 
@@ -121,7 +155,7 @@ The `hue` property on a house wall tells the engine which sprite to draw:
 
 ---
 
-## 9 — What NOT to edit in Tiled
+## 10 — What NOT to edit in Tiled
 
 | Thing | Where it really lives | How to change it |
 |-------|-----------------------|------------------|
@@ -133,7 +167,7 @@ The `hue` property on a house wall tells the engine which sprite to draw:
 
 ---
 
-## 10 — Regenerating from scratch (nuclear option)
+## 11 — Regenerating from scratch (nuclear option)
 
 The export script `scripts/gen-neighborhood.mjs` re-generates `public/neighborhood.json` from the hardcoded constants in the script. **This will overwrite your Tiled edits.** Only use it if you want to start fresh from the code baseline:
 

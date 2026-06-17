@@ -26,50 +26,6 @@
 
 export const SPRITE_REGISTRY = [
 
-  // ── ME_Exteriors · Buildings · Neighbourhood ───────────────────────────
-
-  { key:'house_country',
-    file:'Country_House.png',             pack:'ME_Exteriors',
-    type:'building', status:'active',
-    region:'Maple Court',
-    covers:'props.js drawWall type=house (player + estate lots)' },
-
-  { key:'house_country_nb',
-    file:'Country_House_No_Banisters.png', pack:'ME_Exteriors',
-    type:'building', status:'active',
-    region:'Maple Court',
-    covers:'props.js drawWall type=house (purple-lot neighbour)' },
-
-  { key:'house_2',
-    file:'Toy_House_2.png', pack:'ME_Exteriors',
-    type:'building', status:'active',
-    region:'Maple Court',
-    covers:'props.js drawWall type=house (blue-lot bungalow)' },
-
-  { key:'house_3',
-    file:'Toy_House_3.png', pack:'ME_Exteriors',
-    type:'building', status:'active',
-    region:'Maple Court',
-    covers:'props.js drawWall type=house (green-lot bungalow)' },
-
-  { key:'house_4',
-    file:'Toy_House_4.png', pack:'ME_Exteriors',
-    type:'building', status:'active',
-    region:'Maple Court',
-    covers:'props.js drawWall type=house (tan-lot bungalow)' },
-
-  { key:'house_6',
-    file:'Toy_House_6.png', pack:'ME_Exteriors',
-    type:'building', status:'active',
-    region:'Maple Court',
-    covers:'props.js drawWall type=house (plum-lot bungalow)' },
-
-  { key:'house_7',
-    file:'Toy_House_7.png', pack:'ME_Exteriors',
-    type:'building', status:'active',
-    region:'Maple Court',
-    covers:'props.js drawWall type=house (rose-lot bungalow)' },
-
   // ── ME_Exteriors · Buildings · School ─────────────────────────────────
 
   { key:'school_facade',
