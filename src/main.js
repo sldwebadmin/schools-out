@@ -636,24 +636,6 @@ export function draw(){
   drawChunks(ctx, cam.x, cam.y);
   evictChunks(cam.x, cam.y);
 
-  /* lake foam shimmer (water edge y≈6490, x=2560..7936) */
-  if(inView(2560, 6465, 5376, 40)){
-    for(let i=0;i<9;i++){
-      const sx = 2700 + Math.sin(frame*.018 + i*2.1)*2200;
-      ctx.fillStyle = "rgba(255,255,255," + (.06 + .05*Math.sin(frame*.04+i)) + ")";
-      ctx.fillRect(snap(sx-cam.x), snap(6488-cam.y), 32, PX);
-    }
-  }
-
-  /* pond shimmer (park pond: centre 3200,2750) */
-  if(inView(2964, 2620, 472, 260)){
-    for(let i=0;i<7;i++){
-      const sx = 3200 + Math.sin(frame*.02 + i*1.7)*160*Math.cos(i);
-      const sy = 2750 + Math.cos(frame*.017 + i*2.3)*78*Math.sin(i*1.3);
-      ctx.fillStyle = "rgba(255,220,150," + (.10 + .08*Math.sin(frame*.05+i)) + ")";
-      ctx.fillRect(snap(sx-cam.x), snap(sy-cam.y), 16, PX);
-    }
-  }
   /* pulsing goal ring */
   if(inView(GOAL.x-90, GOAL.y-90, 180, 180)){
     ctx.strokeStyle = "rgba(255,196,77," + (.5 + .3*Math.sin(frame*.08)) + ")";
