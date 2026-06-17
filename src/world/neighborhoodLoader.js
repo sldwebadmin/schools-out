@@ -250,36 +250,24 @@ async function _load() {
     _zones[i] = gidToZone(top, _firstgid);
   }
 
-  // Which external tilesets are actually referenced by any tile layer.
-  const usedSources = new Set();
-  for (const layer of _tileLayers) {
-    for (const rawGid of layer.data) {
-      const gid = rawGid & GID_MASK;
-      if (!gid) continue;
-      for (let i = tilesetRefs.length - 1; i >= 0; i--) {
-        if (gid >= tilesetRefs[i].firstgid && tilesetRefs[i].source) {
-          usedSources.add(tilesetRefs[i].source);
-          break;
-        }
-      }
-    }
-  }
-  // neighborhood.tsx (the terrain collection) is always loaded — the ground
-  // layer relies on it and it's cheap.
-  usedSources.add('neighborhood.tsx');
-
-  // Tile objects on the object layer (props.tsx houses/trees/etc.) reference
-  // tilesets too — make sure those get loaded.
+  // Collect every gid actually placed — across all tile layers AND tile
+  // objects. The object catalog (Singles) wires in ~6k objects; we load ONLY
+  // the images actually used, never the whole catalog.
   const objectLayer = raw.layers.find(l => l.name === 'objects');
-  if (objectLayer) {
-    for (const obj of objectLayer.objects) {
-      if (!obj.gid) continue;
-      const gid = obj.gid & GID_MASK;
-      for (let i = tilesetRefs.length - 1; i >= 0; i--) {
-        if (gid >= tilesetRefs[i].firstgid && tilesetRefs[i].source) {
-          usedSources.add(tilesetRefs[i].source);
-          break;
-        }
+  const usedGids = new Set();
+  for (const layer of _tileLayers)
+    for (const rawGid of layer.data) { const g = rawGid & GID_MASK; if (g) usedGids.add(g); }
+  if (objectLayer)
+    for (const obj of objectLayer.objects) { if (obj.gid) usedGids.add(obj.gid & GID_MASK); }
+
+  // Which tileset sources those gids belong to (only those get loaded).
+  // neighborhood.tsx is always loaded — the ground layer relies on it.
+  const usedSources = new Set(['neighborhood.tsx']);
+  for (const gid of usedGids) {
+    for (let i = tilesetRefs.length - 1; i >= 0; i--) {
+      if (gid >= tilesetRefs[i].firstgid && tilesetRefs[i].source) {
+        usedSources.add(tilesetRefs[i].source);
+        break;
       }
     }
   }
@@ -304,11 +292,14 @@ async function _load() {
   }
   _tilesets.sort((a, b) => a.firstgid - b.firstgid);
 
-  // Pre-fetch every image (sheet image, or each collection tile image).
+  // Pre-fetch images. For collection tilesets load ONLY tiles actually placed
+  // (the catalog is huge); sheet tilesets are one image, loaded if referenced.
   const pending = [];
   for (const ts of _tilesets) {
     if (ts.kind === 'collection') {
-      for (const src of ts.tiles.values()) pending.push(preloadImage(src));
+      for (const [localId, src] of ts.tiles) {
+        if (usedGids.has(ts.firstgid + localId)) pending.push(preloadImage(src));
+      }
     } else {
       pending.push(preloadImage(ts.imageSrc));
     }
