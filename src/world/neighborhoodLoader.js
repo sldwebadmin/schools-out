@@ -140,9 +140,21 @@ function drawTile(g, gid, dx, dy) {
 
 // ── Object parser ───────────────────────────────────────────────────────────
 function parseObjects(layer) {
-  const walls = [], lamps = [], doors = [], transitions = [], pickupSpots = [];
+  const walls = [], lamps = [], doors = [], transitions = [], pickupSpots = [], props = [];
 
   for (const obj of layer.objects) {
+    // Tile objects (placed from a tileset, e.g. props.tsx) carry a gid and are
+    // drawn as whole-object sprites. Tiled anchors them bottom-left, so obj.y
+    // is the object's base (the spot it stands on) — used for depth sorting.
+    if (obj.gid) {
+      props.push({
+        gid: obj.gid & GID_MASK,
+        x: obj.x, y: obj.y, w: obj.width, h: obj.height,
+        img: null, // resolved after tileset images load
+      });
+      continue;
+    }
+
     const p = {};
     for (const entry of (obj.properties || [])) p[entry.name] = entry.value;
 
@@ -190,7 +202,15 @@ function parseObjects(layer) {
     }
   }
 
-  return { walls, lamps, doors, transitions, pickupSpots };
+  return { walls, lamps, doors, transitions, pickupSpots, props };
+}
+
+// Resolve a tile-object's gid to its image (collection tilesets only).
+function propImage(gid) {
+  const ts = findTileset(gid);
+  if (!ts || ts.kind !== 'collection') return null;
+  const src = ts.tiles.get(gid - ts.firstgid);
+  return src ? (_imgCache.get(src) || null) : null;
 }
 
 // ── Load neighborhood.json ────────────────────────────────────────────────
@@ -246,6 +266,22 @@ async function _load() {
   // layer relies on it and it's cheap.
   usedSources.add('neighborhood.tsx');
 
+  // Tile objects on the object layer (props.tsx houses/trees/etc.) reference
+  // tilesets too — make sure those get loaded.
+  const objectLayer = raw.layers.find(l => l.name === 'objects');
+  if (objectLayer) {
+    for (const obj of objectLayer.objects) {
+      if (!obj.gid) continue;
+      const gid = obj.gid & GID_MASK;
+      for (let i = tilesetRefs.length - 1; i >= 0; i--) {
+        if (gid >= tilesetRefs[i].firstgid && tilesetRefs[i].source) {
+          usedSources.add(tilesetRefs[i].source);
+          break;
+        }
+      }
+    }
+  }
+
   // Load each referenced tileset, detecting sheet vs collection automatically.
   for (const ref of tilesetRefs) {
     if (!ref.source || !usedSources.has(ref.source)) continue;
@@ -277,10 +313,13 @@ async function _load() {
   }
   await Promise.all(pending);
 
-  const objectLayer = raw.layers.find(l => l.name === 'objects');
-  return objectLayer
+  const data = objectLayer
     ? parseObjects(objectLayer)
-    : { walls: [], lamps: [], doors: [], transitions: [], pickupSpots: [] };
+    : { walls: [], lamps: [], doors: [], transitions: [], pickupSpots: [], props: [] };
+
+  // Attach resolved images now that all tileset images are loaded.
+  for (const pr of data.props) pr.img = propImage(pr.gid);
+  return data;
 }
 
 const _data = await _load();
@@ -290,6 +329,7 @@ export const lamps       = _data.lamps;
 export const doors       = _data.doors;
 export const transitions = _data.transitions;
 export const pickupSpots = _data.pickupSpots;
+export const props       = _data.props;
 
 // ── Ground bake — every tile layer drawn literally over a grass base ────────
 export function bakeInto(g, lx0, ly0) {

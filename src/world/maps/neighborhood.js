@@ -5,7 +5,7 @@
 
 import {
   zoneAt, bakeInto, minimapBake,
-  walls, lamps, doors, transitions, pickupSpots,
+  walls, lamps, doors, transitions, pickupSpots, props,
 } from '../neighborhoodLoader.js';
 
 export const neighborhood = {
@@ -24,6 +24,7 @@ export const neighborhood = {
   lamps,
   doors,
   transitions,
+  props,
   npcs:         [],
   pickupSpots,
   activities:   [],

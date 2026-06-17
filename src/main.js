@@ -34,7 +34,7 @@ let cv, ctx;
 let elScorebox, elTrustFill, elTrustLevel, elMission;
 const cam = { x:0, y:0 };
 let state = "title", frame = 0, time = 0, pops = 0, best = 0, missionT = 0;
-let pickups = [], parts = [], npcs = [], flies = [];
+let pickups = [], parts = [], npcs = [], flies = [], objectProps = [];
 let regionName = null, bannerT = 0;
 let insideMap = null, interiorNPCs = [], interactText = null;
 let doorCooldown = 0, savedDogMode = 'sleep';
@@ -170,6 +170,7 @@ function loadSection(key) {
     x:n.wps[0][0], y:n.wps[0][1], i:n.wps.length>1?1:0, anim:0, face:1, dir:2
   }));
   activities = map.activities || [];
+  objectProps = map.props || [];
   pickups = [];
   for(const [px,py] of map.pickupSpots)
     if(!blocked(px,py,16,true)) pickups.push({t:"pop", x:px, y:py, p:R(0,6)});
@@ -655,6 +656,14 @@ export function draw(){
   /* y-sorted world */
   const ents = [];
   for(const w of walls) if(inView(w.x,w.y,w.w,w.h)) ents.push({y: w.y + w.h, f: () => drawWall(w, frame)});
+  // Whole-object tile sprites (houses, trees, decorations) from the Tiled
+  // object layer. Anchored bottom-left; sort by base (pr.y) so the player
+  // passes behind a house's upper half and in front of its base.
+  for(const pr of objectProps){
+    if(!pr.img) continue;
+    if(inView(pr.x, pr.y - pr.h, pr.w, pr.h))
+      ents.push({y: pr.y, f: () => ctx.drawImage(pr.img, snap(pr.x - cam.x), snap(pr.y - pr.h - cam.y), pr.w, pr.h)});
+  }
   for(const n of npcs) if(inView(n.x-26,n.y-50,52,60)) ents.push({y: n.y, f: () => drawNPC(n, frame)});
   ents.push({y: player.y + 1, f: () => drawPlayer(player, frame)});
   if(inView(dog.x-34,dog.y-44,68,64)) ents.push({y: dog.y, f: () => drawDog(dog, frame)});
