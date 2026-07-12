@@ -128,7 +128,7 @@ export const INTERIORS = {
     bg: "#4a3828",          // warm wood floor base
     walls: HOUSE_WALLS,
     exits: [
-      { x:208, y:330, w:64, h:30, worldTarget:{x:1395, y:2348} }, // neighborhood-local
+      { x:208, y:330, w:64, h:30, worldTarget:{x:302, y:2244} }, // front porch, just south of the door (270,2200)
     ],
     interactables: [
       { x:95,  y:65,  r:52, txt:"Your bed", txt2:"Hold ↑ to sleep", sleep:true },
