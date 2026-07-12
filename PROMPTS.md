@@ -1,60 +1,68 @@
-# PROMPTS.md — Copy-Paste Prompts for Claude Code
+# PROMPTS.md — Session Prompts for the Slice Roadmap
 
-Run one phase per session. Start Claude Code **inside your project folder** (the folder containing these files). Paste the prompt, then mostly say "yes" — Claude Code will ask before doing anything consequential. Don't start a phase until the previous one's checkpoint passed.
+One prompt per session. Order matches GAME_DESIGN_DOCUMENT.md §11. Don't start a slice until the previous one's checkpoint passed at the live URL. Within Slice 1, the neighborhood map phases (N1–N4) are in NEIGHBORHOOD_DESIGN.md — run those first if not done.
 
 ---
 
-## Phase 0 — Scaffold the project and get the game running
+## SLICE 1 — Maple Court + the Four Meters
 
-> Read MIGRATION_BRIEF.md and CLAUDE.md in this folder. Set up a Vite vanilla-JavaScript project here per the brief's §3 structure. Port `schools-out-overworld.html` into it with **zero behavior changes**: move the CSS to styles.css, the HTML shell to index.html, and the entire script into src/main.js for now (we'll split it next phase). Then start the dev server and tell me the local URL so I can play it and confirm nothing changed. Also create a .gitignore and initialize git with an initial commit. Explain anything you install and why, in plain language.
+### 1a — Calendar & day core
+> Read GAME_DESIGN_DOCUMENT.md §4–5. Upgrade the day system to the full calendar: day starts 6:00 AM in the bedroom, four day-parts driven by the clock (lighting shifts: golden morning → white noon → dusk → night), sleep-to-advance with save, and a real calendar (weekdays/weekends, starting Monday June 1) on the pause screen and bedroom wall. Show the Act I countdown ("12 school days left") — school itself is Slice 2; for now weekdays just display the countdown. Tests, build, deploy.
 
-**Checkpoint:** the game plays at the local URL exactly like the original file.
+**Checkpoint:** you can live three days, watch the light change, and the calendar advances.
 
-## Phase 1 — GitHub + automatic public demo
+### 1b — The four meters
+> Read GAME_DESIGN_DOCUMENT.md §4. Implement Trust, Money, Fun, and per-friend Relationships as global systems with HUD presence. Trust gates curfew (data-driven time, parent porch scene + earnings forfeit on miss, per the GDD). Fun is a weekly reservoir: drained by chores/shifts, filled by activities and firsts; low Fun slows walk speed and changes dialogue flags, high Fun grants stamina bonus. Relationships per friend with levels (Acquaintance → Friend → Best Friend). Wire existing chores and the dog chase into the meters. Retire score/Popsicle Points as the main economy (arcade minigames may keep local scores). Tests, build, deploy.
 
-> Publish this project to GitHub and set up automatic deployment so every push gives me a public, playable URL. Use the GitHub CLI (`gh`) — if it isn't installed or I'm not logged in, walk me through it step by step, telling me exactly what to type and what I'll see. Create a public repo named `schools-out`, add a GitHub Actions workflow that builds with Vite and deploys to GitHub Pages on every push to main, push everything, then give me the live URL. Confirm the game plays there, including on a phone.
+**Checkpoint:** one ordinary Tuesday — chores, a yard dare, a hangout, home by curfew — moves all four meters and is fun.
 
-**Checkpoint:** you can open the URL on your phone and play.
+### 1c — Cast pass
+> Read GAME_DESIGN_DOCUMENT.md §7. Bring the Slice 1 cast to life: Coach Dana, Ray, and Piper at home with daily routines and dialogue that reacts to Trust and Fun; Dex, Casey, and Juno with personality-true dialogue and one relationship-gated unlock each (Dex: a storm-drain teaser; Casey: sprint training; Juno: a woods-path teaser at the walled border). Mrs. Fitch as the anchor nosy-neighbor risk. Verify in browser, deploy.
 
-## Phase 2 — Split into modules + automated tests
+**Checkpoint:** each character sounds like themselves; a kid could name their favorite.
 
-> Refactor src/main.js into the module structure from MIGRATION_BRIEF.md §3 with zero behavior change. Then create tests/headless.js: a Node smoke test that stubs the DOM/canvas, simulates ~90 seconds of gameplay (movement, sprinting, fence hops, waking the dog, the chase), and fails on any runtime error; wire it to `npm test`. Run test + build, commit in small steps, push, and confirm the live URL still plays identically.
+---
 
-**Checkpoint:** game unchanged; `npm test` passes.
+## SLICE 2 — School & Act I
 
-## Phase 3 — Sprite-sheet characters (the big visual upgrade)
+### 2a — The school day
+> Read GAME_DESIGN_DOCUMENT.md §3 and §8. Build the school interior loop: entering school during morning hours starts the school day — 3 class micro-minigames (30s each: quiz, PE dash, art doodle) with a Grades value fed by performance. Skipping is the alternative: not entering by the bell keeps the day free but risks Grimes' golf-cart patrols (new NPC pursuit reusing chase AI) and teacher-calls-home Trust hits. Weekends off. Tests, deploy.
 
-> Replace the procedural rectangle characters with real sprite-sheet rendering. Build a sprite system that draws from sheets at our 3px pixel grid with the outline pass kept. Needed: player + 3 NPC palette variants + Biscuit, each with 4-direction, 4-frame walk cycles, plus Biscuit's sleep/alert/chase poses. Source CC0 16-bit-style sheets (Kenney.nl or itch.io CC0 packs) and recolor them to our palette tokens, or generate clean placeholder sheets programmatically if sourcing is awkward — your call, but record every asset's source and license in assets/CREDITS.md. Keep the old renderer behind a USE_SHEETS flag as fallback. Show me before/after at the dev URL before pushing.
+### 2b — The countdown & the Last Day
+> Implement Act I structure per GDD §3: the 12-school-day countdown, Report Card Day (grades → Trust, sets summer starting curfew), and the scripted Last Day of School celebration (final bell, backpack toss, park gathering at dusk, SCHOOL'S OUT title card) that flips the calendar to summer. Deploy.
 
-**Checkpoint:** characters visibly better, palette intact, CREDITS.md filled in.
+**Checkpoint:** the Last Day sequence gives you chills; summer feels *earned*.
 
-## Phase 4 — Tile map editable in Tiled
+---
 
-> Convert the baked ground and wall layout into a tile set + a Tiled JSON map (mapeditor.org), preserving the current world exactly. The game should load the map from JSON. Then write TILED_GUIDE.md teaching me, a non-developer, how to install Tiled, open the map, move a tree, save, and see it in the game. Verify round-tripping works before pushing.
+## SLICE 3 — Maple Mart District
+> Read GDD §6–8. Build out the Mart district: shop interiors with purchasable goods (gifts with per-friend preferences, cosmetics, mischief supplies), Token Alley arcade with 2 playable cabinets, the movie theater (poster board, showtimes by day-part, bring-a-friend hangout scene), and the first scheduled job (Maple Mart stock kid shelf minigame, shifts on the calendar). Wren and Sam join the cast with their GDD §7 personalities and unlocks. Deploy.
 
-**Checkpoint:** you move one object in Tiled and see it in-game.
+## SLICE 4 — Whispering Woods
+> Read GDD §6–9. Juno's domain: exploration depth, fort-building, the creek obstacle course vs. ghost-of-best-run, treehouse Club HQ as the friend hub with mission board, and the first two Hollis Job clues (trophy-case photo reference + storm-drain letter placement for later). Relationship-gated paths per Juno's level. Deploy.
 
-## Phase 5 — E-Bike Grand Prix (mode 2)
+## SLICE 5 — The Lake
+> Read GDD §6, §9–10. Swimming (wade zone), fishing off the dock, snack shack job, Hollis' bait shop + Old Man Hollis NPC, July 4th fireworks event, beach hangouts/dates, and the Hollis Job questline completable through the night-dive finale. Deploy.
 
-> Read DESIGN_DOC.md §4.2 and build the E-Bike Grand Prix as a second mode: checkpoint race starting at the market-district start line, 2–3 rival AI riders, drift feel, battery boost management, 3 laps, results screen with best times. Add a mode-select to the title screen. Reuse the existing camera/collision/renderer — no engine changes. Keep Dog Days Dash untouched (tests must still pass).
+## SLICE 6 — E-Bike Grand Prix
+> Read GDD §8 and archive/WORLD_PLAN_AND_PROMPTS.md GP1/GP2 for the established technical design (behind-the-rider pseudo-3D, OutRun-style segment-projected road — that design still stands). Trust-gated e-bike ownership, start line at the Mart, Casey rivalry arc payoff. Deploy.
 
-## Phase 6 — Installable on phones (PWA)
-
-> Make the game an installable PWA: manifest with proper icons, service worker for offline play, and an in-game settings panel (music/SFX volume, button size). Test the install flow on mobile and write me one-paragraph instructions for installing it from the live URL.
+## SLICE 7 — Depth passes
+> Storm drains (Dex's map, chase escapes, stash room), water tower (climb, vista, Grimes graffiti discovery), construction site dares, full mischief economy, romance arcs (Casey/Wren), Biscuit befriending, remaining calendar events (Fair, Heat Wave, Mural night, bonfire). One pass per session, GDD as the spec.
 
 ---
 
 ## Everyday prompt patterns
 
-- Tuning: "Biscuit catches me too fast in the open — slow his ramp a touch and tell me which number you changed."
-- Content: "Add a kid NPC outside the school with two new lines about summer reading."
-- Diagnosis: "The game stutters on my phone near the park — profile it and fix the biggest cost."
-- Safety net: "Something broke — show me what changed in the last commit and undo it." (Git makes everything reversible; this is your panic button.)
-- Understanding: "Explain how the dog's chase AI works like I'm new to code."
+- Tuning: "Curfew feels too punishing at Trust 2 — soften the penalty and tell me what number you changed."
+- Content: "Give Piper three new lines for when Fun is maxed."
+- Diagnosis: "The game stutters near the park on my phone — profile and fix the biggest cost."
+- Safety net: "Something broke — show me what changed in the last commit and undo it."
+- Understanding: "Explain how the Fun meter math works like I'm new to code."
 
 ## Habits that keep you safe
 
-1. One phase per session; play the checkpoint before continuing.
-2. Let Claude Code commit often — small commits are your undo history.
-3. If a session goes sideways, don't wrestle it: ask it to revert to the last good commit and start a fresh session.
+1. One slice-phase per session; play the checkpoint before continuing.
+2. Small commits — your undo history.
+3. If a session goes sideways, revert to the last good commit and start fresh.
 4. The live URL is your review tool. If it plays right, it is right.

@@ -1,10 +1,10 @@
 # CLAUDE.md — School's Out
 
-Persistent instructions for Claude Code. Read MIGRATION\_BRIEF.md for full context before structural work.
+Persistent instructions for Claude Code. **GAME_DESIGN_DOCUMENT.md is the master design doc — read it before any design or content work.** WORLD_PLAN.md tracks world/technical state; MAP_ARCHITECTURE.md, NEIGHBORHOOD_DESIGN.md, ART_PIPELINE.md, and TILED_GUIDE.md cover their subsystems. Historical docs live in archive/.
 
 ## Project
 
-Top-down 2D HD-2D-style browser game (Stardew/Octopath overworld feel). Vanilla JS + Vite, HTML5 canvas, no frameworks, no game libraries, no TypeScript. Owner (Harry) is not a professional developer: explain changes in plain language, prefer automation, never leave the repo in a broken state.
+Top-down 2D coming-of-age life-sim adventure (Stardew daily rhythm × Zelda: ALttP overworld curiosity), browser-first. A teen in the town of Maplewood: the game opens in the last 12 days of the school year (Act I), then summer (Act II). Core loop = four meters: **Trust** (parents/curfew), **Money**, **Fun** (weekly reservoir), and per-friend **Relationships**. Day starts 6:00 AM; real calendar; mini-games (dog chase, races, arcade) are activities inside the life-sim, not the game itself. Vanilla JS + Vite, HTML5 canvas, no frameworks, no game libraries, no TypeScript. Owner (Harry) is not a professional developer: explain changes in plain language, prefer automation, never leave the repo in a broken state.
 
 ## Commands
 
@@ -16,7 +16,8 @@ Top-down 2D HD-2D-style browser game (Stardew/Octopath overworld feel). Vanilla 
 ## Hard rules
 
 1. **Never break the playable build on `main`.** Test + build green before committing. If a change is risky, branch.
-2. **Preserve the world geography.** Region layout (neighborhood hub, school N, market E, woods W, meadow reserves) is design canon. New content extends it; refactors don't move it.
+2. **Preserve the world geography.** Region layout per WORLD_PLAN.md (Maple Court hub, school N, Mart E, woods W, lake S, meadow reserves) is design canon. New content extends it; refactors don't move it.
+2b. **Design canon lives in GAME_DESIGN_DOCUMENT.md** — characters, meters, calendar, story (The Hollis Job), slice order. New ideas get filed into the GDD, not built on impulse.
 3. **Art direction is fixed:** palette tokens ink `#1b1430` / cream `#ffe9c2` / gold `#ffc44d` / coral `#ff6b57` / teal `#2ec4b6`; 3px pixel grid (`image-rendering: pixelated`, snap to grid); y-sorted rendering; character outline pass; dusk lighting stack (SE long shadows, color wash, vignette, window/lamp bloom) stays in.
 4. **Rating E.** No violence, weapons, or dark themes. The dog chase is playful peril.
 5. **Mobile parity.** Every feature works with the virtual joystick + touch buttons; verify layouts at narrow viewports.

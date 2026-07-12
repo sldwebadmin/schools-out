@@ -1,6 +1,6 @@
 # NEIGHBORHOOD_DESIGN.md — Maple Court Redesign
 
-The current neighborhood map was procedurally generated — random houses, random streets, poorly-used space. This replaces it with a **designed four-quadrant suburban block** where the layout itself generates the gameplay: dense housing, fully-connected streets, and free-range yard-cutting at the player's own risk. The four game systems (day/time, money, relationships, trust) are independent of the map and carry over unchanged.
+The current neighborhood map was procedurally generated — random houses, random streets, poorly-used space. This replaces it with a **designed four-quadrant suburban block** where the layout itself generates the gameplay: dense housing, fully-connected streets, and free-range yard-cutting at the player's own risk. The global systems (day/time/calendar and the four meters: Trust, Money, Fun, Relationships — see GAME_DESIGN_DOCUMENT.md §4) are independent of the map and carry over unchanged.
 
 ## Core design principle
 **The neighborhood's geometry IS the gameplay.** Fun comes from moving through a dense, permeable suburb — hopping fences, cutting through yards, racing streets, dodging dogs and neighbors. The map's job is to be dense and fully traversable; risk is distributed across individual yards, not authored into fixed routes. Players invent their own routes and learn which yards are safe through play.
@@ -28,10 +28,10 @@ Each yard carries a risk type the player learns through play:
 
 Risk should be **learnable and consistent** — the same yard behaves the same way so players build a mental map ("the Hendersons' dog is mean, cut through the Wilsons instead").
 
-## Characters to place
-- **Parents** — in the player's house (already built; reuse).
-- **2-3 friends** — houses in different quadrants (reuse the relationship system; their yards are "safe"). A friend in the townhouses, one in middle-income, maybe one in the wealthy quadrant (the rich friend).
-- **Neighbors** — a few named non-friend NPCs that populate yards as risks: the nosy neighbor, the dog owner, etc.
+## Characters to place (names per GAME_DESIGN_DOCUMENT.md §7)
+- **Family** — Mom (Coach Dana), Dad (Ray), and Piper in the player's house (middle-income quadrant).
+- **Friends** — **Dex Torres** in the townhouses, **Casey Bloom** on the player's street (middle-income), **Wren Okafor** in the wealthy quadrant. Their yards are "safe." (Juno and Sam live outside this section and arrive with later slices.)
+- **Neighbors** — named non-friend NPCs that anchor yard risks: **Mrs. Fitch** (the nosy neighbor, middle-income), Biscuit's owner, etc.
 
 ## What this enables (activities that emerge from the layout)
 Chores for neighbors, fence-hopping, cutting through yards, street races, mischief (egging a house), dog chases per-yard, avoiding nosy/mean neighbors, sneaking — all are just *ways of moving through the dense block*, so they come largely for free once the geometry exists.
@@ -49,7 +49,7 @@ Build in this order — skeleton first, then populate, then add risk. One phase 
 > Place houses on the lots from N1 using the LimeZu tileset, matched to each quadrant's type: townhouses (dense, shared-wall style) top-left; modest middle-income houses bottom-left including the player's house; larger homes top-right; wealthy houses with big yards, pools, and landscaping features bottom-right. Use variety within each quadrant so it doesn't look copy-pasted. Every house has hoppable fences around its yard. Re-run the validator (footprints change). Verify in browser. Before/after, deploy.
 
 ## Phase N3 — Characters
-> Populate the redesigned neighborhood with NPCs using the existing relationship/NPC system: keep the parents in the player's house; place 2-3 friends in houses across different quadrants (one townhouse, one middle-income, optionally a wealthy "rich friend"), their yards flagged safe; add a few named neighbor NPCs (the nosy neighbor, a dog owner) who will anchor yard risks in the next phase. Reuse friendKey/friendLines — no new code. Verify in browser. Before/after, deploy.
+> Populate the redesigned neighborhood with NPCs using the existing relationship/NPC system: keep the family in the player's house (Coach Dana, Ray, Piper); place Dex Torres (townhouses), Casey Bloom (middle-income, player's street), and Wren Okafor (wealthy quadrant), their yards flagged safe; add named neighbor NPCs (Mrs. Fitch the nosy neighbor, Biscuit's owner) who will anchor yard risks in the next phase. Personalities and dialogue direction per GAME_DESIGN_DOCUMENT.md §7. Reuse friendKey/friendLines — no new code. Verify in browser. Before/after, deploy.
 
 ## Phase N4 — Yard-risk system (the fun)
 > Build the yard-risk system per NEIGHBORHOOD_DESIGN.md: each yard carries a learnable, consistent risk. (1) Dog yards — cutting through triggers the existing dog-chase mechanic, now per-yard. (2) Nosy-neighbor yards (mainly middle-income) — getting spotted cutting through yells and costs trust. (3) Alarm/motion-light yards (wealthy quadrant) — trigger a consequence when crossed. (4) Safe yards (friends' houses) — no penalty. Risk must be consistent per yard so players learn the map. This is what makes the free-range yard-cutting fun and risky. Verify in browser, npm test green. Before/after, deploy.
